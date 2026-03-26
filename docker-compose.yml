@@ -1,0 +1,37 @@
+# Development: hot reload (Air + Vite HMR)
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.dev
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./backend:/app
+      - ./backend/data:/app/data
+    environment:
+      JWT_SECRET: dev-secret
+      DATA_DIR: /app/data
+      PORT: "8080"
+      SEED_EMAIL: ${SEED_EMAIL:-admin@example.com}
+      SEED_PASSWORD: ${SEED_PASSWORD:-changeme}
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://127.0.0.1:8080/api/health"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+      start_period: 20s
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.dev
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app
+    environment:
+      VITE_PROXY_API: http://backend:8080
+    depends_on:
+      backend:
+        condition: service_healthy
